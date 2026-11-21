@@ -435,9 +435,10 @@
 
         ${renderMap()}
 
-        <div class="map-buttons reveal">
+        <div class="map-buttons reveal" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
           <a class="map-button naver" href="${safeUrl(venue.naver_directions_url)}" target="_blank" rel="noopener">네이버 길찾기</a>
           <a class="map-button kakao" href="${safeUrl(venue.kakao_directions_url)}" target="_blank" rel="noopener">카카오 길찾기</a>
+          <a class="map-button tmap" style="background: #405484" href="tmap://route?goalname=${encodeURIComponent(venue.name)}&amp;goalx=127.383516&amp;goaly=36.348342">티맵 길찾기</a>
         </div>
 
         <button type="button" class="address-copy reveal" data-address="${escapeHtml(venue.address)}">주소 복사</button>
@@ -449,7 +450,8 @@
 
       <section class="section share-section">
         ${sectionTitle('SHARE', '청첩장 공유')}
-        <p class="section-description reveal">아래 버튼을 눌러 현재 청첩장 주소를 복사할 수 있습니다.</p>
+        <p class="section-description reveal">이 청첩장을 소중한 분들께 전해주세요.</p>
+        <button type="button" id="share-kakao" class="outline-button reveal" style="background: #fee500; color: #332b22">카카오톡으로 공유하기</button>
         <button type="button" id="copy-url" class="outline-button reveal">청첩장 URL 복사</button>
       </section>
 
@@ -526,7 +528,7 @@
     document.querySelectorAll('.map-button').forEach((link) => {
       link.addEventListener('click', () => {
         trackEvent('map_click', {
-          map_provider: link.classList.contains('naver') ? 'naver' : 'kakao',
+          map_provider: Array.from(link.classList).find((name) => ['naver', 'kakao', 'tmap'].includes(name)),
         });
       });
     });
@@ -535,8 +537,20 @@
       copyText(event.currentTarget.dataset.address, '주소를 복사했습니다.', 'address_copy');
     });
 
+    const shareUrl = config.site.share_url || config.site.url || window.location.href.split('#')[0];
+    document.getElementById('share-kakao')?.addEventListener('click', async () => {
+      if (typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ title: config.site.title, url: shareUrl });
+          return;
+        } catch (error) {
+          if (error.name === 'AbortError') return;
+        }
+      }
+      copyText(shareUrl, '청첩장 주소를 복사했습니다. 카카오톡 대화방에 붙여넣어 주세요.', 'url_copy');
+    });
+
     document.getElementById('copy-url')?.addEventListener('click', () => {
-      const shareUrl = config.site.share_url || config.site.url || window.location.href.split('#')[0];
       copyText(shareUrl, '청첩장 주소를 복사했습니다.', 'url_copy');
     });
 
